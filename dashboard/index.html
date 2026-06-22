@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DealSource — Doncaster</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>" />
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        DealSource
+      </div>
+      <span class="area-badge">Doncaster · DN1–DN6</span>
+      <div class="header-right">
+        <span id="last-scan-time" class="scan-time">Checking...</span>
+        <button class="btn-outline" onclick="loadDeals()">↻ Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="metrics-row" id="metrics-row">
+      <div class="metric-card">
+        <div class="metric-label">Total deals</div>
+        <div class="metric-value" id="m-total">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Avg discount</div>
+        <div class="metric-value" id="m-avg-disc">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Best deal today</div>
+        <div class="metric-value" id="m-best">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Listings scanned</div>
+        <div class="metric-value" id="m-scanned">—</div>
+      </div>
+    </section>
+
+    <section class="controls-row">
+      <div class="filter-group">
+        <select id="f-postcode" onchange="applyFilters()">
+          <option value="">All postcodes</option>
+          <option>DN1</option><option>DN2</option><option>DN3</option>
+          <option>DN4</option><option>DN5</option><option>DN6</option>
+        </select>
+        <select id="f-type" onchange="applyFilters()">
+          <option value="">All types</option>
+          <option>terraced</option><option>semi-detached</option>
+          <option>detached</option><option>flat</option>
+        </select>
+        <select id="f-disc" onchange="applyFilters()">
+          <option value="0">Min 10% BMV</option>
+          <option value="15">Min 15% BMV</option>
+          <option value="20">Min 20% BMV</option>
+          <option value="25">Min 25% BMV</option>
+        </select>
+        <select id="f-sort" onchange="applyFilters()">
+          <option value="disc">Highest discount</option>
+          <option value="price">Lowest price</option>
+          <option value="date">Newest first</option>
+        </select>
+      </div>
+      <span id="result-count" class="result-count"></span>
+    </section>
+
+    <section id="deals-grid" class="deals-grid">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading deals from Firestore…</p>
+      </div>
+    </section>
+
+    <section class="pipeline-section">
+      <h2>My pipeline</h2>
+      <div class="pipeline-cols">
+        <div class="pipeline-col" id="col-analysing" data-stage="analysing">
+          <div class="col-header">Analysing <span class="col-count">0</span></div>
+          <div class="col-body" ondragover="event.preventDefault()" ondrop="drop(event,'analysing')"></div>
+        </div>
+        <div class="pipeline-col" id="col-viewing" data-stage="viewing">
+          <div class="col-header">Viewing booked <span class="col-count">0</span></div>
+          <div class="col-body" ondragover="event.preventDefault()" ondrop="drop(event,'viewing')"></div>
+        </div>
+        <div class="pipeline-col" id="col-offer" data-stage="offer">
+          <div class="col-header">Offer made <span class="col-count">0</span></div>
+          <div class="col-body" ondragover="event.preventDefault()" ondrop="drop(event,'offer')"></div>
+        </div>
+        <div class="pipeline-col" id="col-dead" data-stage="dead">
+          <div class="col-header">Dead <span class="col-count">0</span></div>
+          <div class="col-body" ondragover="event.preventDefault()" ondrop="drop(event,'dead')"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Deal detail modal -->
+  <div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal(event)">
+    <div class="modal" id="modal-box">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp }      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, doc, getDoc, updateDoc }
+      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey:            "AIzaSyAwzalHESxfgQhzXA5DbMwEcbNyZ3sNi7g",
+      authDomain:        "deals-a5c28.firebaseapp.com",
+      projectId:         "deals-a5c28",
+      storageBucket:     "deals-a5c28.firebasestorage.app",
+      messagingSenderId: "808741882504",
+      appId:             "1:808741882504:web:556c885229704241fe6d3d",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db  = getFirestore(app);
+
+    window._db = db;
+    window._fsImports = { collection, getDocs, doc, getDoc, updateDoc };
+
+    loadDeals();
+    loadPipeline();
+  </script>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
